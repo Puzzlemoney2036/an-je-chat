@@ -1,46 +1,55 @@
 <!DOCTYPE html><html lang="mg"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AN JE Chat</title>
 <style>
 *{box-sizing:border-box;font-family:Arial}body{margin:0;background:#e8f5e9;color:#123}
-body.dark{background:#062b1a;color:#eafff1}body.dark .card{background:#0b3d26;color:#eafff1}body.dark input{background:#08331f;color:#fff;border-color:#1b6b45}
+body.dark{background:#062b1a;color:#eafff1}body.dark .card{background:#0b3d26;color:#eafff1}body.dark input,body.dark textarea{background:#08331f;color:#fff;border-color:#1b6b45}
 header{background:linear-gradient(135deg,#0a7a42,#12c26b);color:#fff;text-align:center;padding:14px;font-size:25px;font-weight:bold;position:sticky;top:0;z-index:5}
 .wrap{max-width:600px;margin:auto;padding:12px}.card{background:#fff;border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 2px 10px #0002}
-input{width:100%;padding:12px;margin:6px 0;border:1px solid #c8e6c9;border-radius:10px;font-size:16px}
+input,textarea{width:100%;padding:12px;margin:6px 0;border:1px solid #c8e6c9;border-radius:10px;font-size:16px}
 button{background:#0a7a42;color:#fff;border:0;padding:11px 14px;border-radius:10px;font-weight:bold;cursor:pointer}
 .full{width:100%;font-size:16px;margin-top:8px}.white{background:#fff;color:#0a7a42;border:1px solid #0a7a42}
 .avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#111;color:#7dffb0;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:bold;flex-shrink:0}
-.big{width:95px;height:95px;font-size:44px;margin:auto}.row{display:flex;gap:10px;align-items:center}.name{font-weight:bold;font-size:17px}.small{color:#6b7d6f;font-size:13px}
+.big{width:95px;height:95px;font-size:44px;margin:auto}.row{display:flex;gap:10px;align-items:center}.name{font-weight:bold;font-size:17px}.small{color:#8aa892;font-size:13px}
 .dot{width:11px;height:11px;border-radius:50%;display:inline-block}.on{background:#12c26b}.off{background:#bbb}
-.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1;background:#c8f2d8;color:#075c31;padding:10px 4px}.tabs button.act{background:#0a7a42;color:#fff}
+.tabs{display:flex;gap:5px;margin-bottom:12px}.tabs button{flex:1;background:#c8f2d8;color:#075c31;padding:10px 2px;font-size:13px}.tabs button.act{background:#0a7a42;color:#fff}
 #splash{position:fixed;inset:0;background:linear-gradient(160deg,#063d22,#12c26b);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99;text-align:center;padding:20px}
 #splash .cat{font-size:110px}#app,#chatView{display:none}
 .msg{max-width:78%;padding:9px 12px;border-radius:16px;margin:6px 0;clear:both;word-wrap:break-word}
 .me{background:#0a7a42;color:#fff;float:right}.them{background:#e0f2e4;float:left}
-body.dark .them{background:#14532d}.msg img{max-width:100%;border-radius:10px}.msg audio{width:220px}
+body.dark .them{background:#14532d}.msg img,.postimg{max-width:100%;border-radius:10px}.msg audio{width:220px}
 #messages{overflow:hidden;padding-bottom:10px}.bar{display:flex;gap:6px;align-items:center}.bar input{flex:1}
 #emoji{display:none;font-size:26px;line-height:1.7}.friend{cursor:pointer}.rec{background:#e91e63!important}
+.actions{display:flex;gap:6px}.actions button{flex:1}.comment{background:#e8f5e9;color:#123;padding:8px;border-radius:10px;margin-top:6px}
 </style></head><body>
-<div id="splash"><div class="cat">🐈‍⬛</div><h1>AN JE Chat</h1><p>Salama, izaho no <b>Nuit</b> 🌙<br>Resaka, namana, ary hafaliana isan'andro 💚</p><p class="small" style="color:#d8ffe6">📢 Affiche pub eto</p><button class="white" onclick="closeSplash()">Hanomboka ▶️</button></div>
+<div id="splash"><div class="cat">🐈‍⬛</div><h1>AN JE Chat</h1><p>Salama, izaho no <b>Nuit</b> 🌙<br>Resaka, namana, ary hafaliana isan'andro 💚</p><button class="white" onclick="closeSplash()">Hanomboka ▶️</button></div>
 <header>🐈‍⬛ AN JE Chat 💚</header>
 <div class="wrap">
 <div class="card" id="auth"><h2 style="text-align:center">Tongasoa 💚</h2>
-<input id="authName" placeholder="Anaranao (raha vao misoratra)">
-<input id="authEmail" type="email" placeholder="Email">
-<input id="authPassword" type="password" placeholder="Mot de passe (6+)">
-<button class="full" onclick="register()">📝 Hisoratra anarana</button>
-<button class="full" onclick="login()">🔑 Hiditra</button>
+<input id="authName" placeholder="Anaranao (raha vao misoratra)"><input id="authEmail" type="email" placeholder="Email"><input id="authPassword" type="password" placeholder="Mot de passe (6+)">
+<button class="full" onclick="register()">📝 Hisoratra anarana</button><button class="full" onclick="login()">🔑 Hiditra</button>
 <button class="full white" onclick="googleLogin()">🔵 Hiditra amin'ny Google</button>
 <p id="authStatus" style="text-align:center;font-weight:bold;color:#0a7a42"></p></div>
+
 <div id="app">
 <div class="tabs">
-<button id="tab-friends" class="act" onclick="tab('friends')">👥 Namana</button>
+<button id="tab-feed" class="act" onclick="tab('feed')">🏠 Pub</button>
+<button id="tab-friends" onclick="tab('friends')">👥 Namana</button>
 <button id="tab-groups" onclick="tab('groups')">👨‍👩‍👧 Groupe</button>
 <button id="tab-profile" onclick="tab('profile')">👤 Profilo</button>
 <button id="tab-settings" onclick="tab('settings')">⚙️ Paramètres</button>
 </div>
-<div id="page-friends"><div class="card"><div class="row"><div id="myAvatar"></div><div><div class="name" id="myName"></div><div class="small" id="myStatus"></div></div></div></div><div id="friends">Mitady namana...</div></div>
+
+<div id="page-feed">
+<div class="card"><div class="row"><div id="feedAvatar"></div><div class="name" id="feedName"></div></div>
+<textarea id="postText" placeholder="Qu'est-ce qui se passe?"></textarea>
+<label>📷 Sary amin'ny pub</label><input type="file" id="postImage" accept="image/*">
+<button class="full" onclick="publishPost()">📢 Publier</button></div>
+<div id="feed">Mitondra pub...</div>
+</div>
+
+<div id="page-friends" style="display:none"><div class="card"><div class="row"><div id="myAvatar"></div><div><div class="name" id="myName"></div><div class="small" id="myStatus"></div></div></div></div><div id="friends">Mitady namana...</div></div>
 <div id="page-groups" style="display:none"><div class="card"><h3>Groupe vaovao</h3><input id="groupName" placeholder="Anaran'ny groupe"><button class="full" onclick="createGroup()">➕ Mamorona groupe</button></div><div id="groups"></div></div>
 <div id="page-profile" style="display:none"><div class="card" style="text-align:center"><div id="pAvatar"></div><h2 id="pName"></h2><p id="pStatus"></p>
-<input id="editName" placeholder="Anaranao"><input id="editStatus" placeholder="Status-nao, ohatra: Faly androany 💚">
+<input id="editName" placeholder="Anaranao"><input id="editStatus" placeholder="Status-nao">
 <label>📷 Sary profilo</label><input type="file" id="editAvatar" accept="image/*">
 <button class="full" onclick="saveProfile()">💾 Tehirizina</button></div></div>
 <div id="page-settings" style="display:none"><div class="card"><h3>⚙️ Paramètres</h3>
@@ -49,6 +58,7 @@ body.dark .them{background:#14532d}.msg img{max-width:100%;border-radius:10px}.m
 <button class="full" onclick="share()">↗️ Manasa namana</button>
 <button class="full" style="background:#c62828" onclick="logout()">🚪 Hivoaka</button></div></div>
 </div>
+
 <div id="chatView"><div class="card"><div class="row"><button onclick="closeChat()">⬅️</button><div id="chatAvatar"></div><div style="flex:1"><div class="name" id="chatName"></div><div class="small" id="chatInfo"></div></div>
 <button onclick="callSoon('feo')">📞</button><button onclick="callSoon('vidéo')">🎥</button></div></div>
 <div class="card"><div id="messages"></div><p class="small" id="typing"></p>
@@ -63,27 +73,40 @@ body.dark .them{background:#14532d}.msg img{max-width:100%;border-radius:10px}.m
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 firebase.initializeApp({apiKey:"AIzaSyCBrwvey8ykpClK7klLjHr6IYs4qtNiJ7U",authDomain:"an-je-chat-98d23.firebaseapp.com",projectId:"an-je-chat-98d23",storageBucket:"an-je-chat-98d23.firebasestorage.app",messagingSenderId:"241457112933",appId:"1:241457112933:web:000a0ec925a8c63f33638c"});
-const db=firebase.firestore(),auth=firebase.auth(),$=id=>document.getElementById(id);
+const db=firebase.firestore(),auth=firebase.auth(),$=id=>document.getElementById(id),FV=firebase.firestore.FieldValue;
 const esc=s=>(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let user=null,profile={name:"",status:"",avatar:""},chatId=null,chatTitle="",chatColl="chats",unsubMsg=null,unsubChat=null;
 if(localStorage.getItem("anje_dark"))document.body.classList.add("dark");
-function closeSplash(){$("splash").style.display="none"} setTimeout(closeSplash,4000);
+function closeSplash(){$("splash").style.display="none"} setTimeout(closeSplash,3500);
 function av(n,img,big){return img?`<img class="avatar ${big?"big":""}" src="${img}">`:`<div class="avatar ${big?"big":""}">${esc((n||"🐈‍⬛")[0].toUpperCase())}</div>`}
-function tab(t){["friends","groups","profile","settings"].forEach(x=>{$("page-"+x).style.display=x==t?"block":"none";$("tab-"+x).classList.toggle("act",x==t)})}
+function tab(t){["feed","friends","groups","profile","settings"].forEach(x=>{$("page-"+x).style.display=x==t?"block":"none";$("tab-"+x).classList.toggle("act",x==t)})}
 function toggleDark(){document.body.classList.toggle("dark");localStorage.getItem("anje_dark")?localStorage.removeItem("anje_dark"):localStorage.setItem("anje_dark","1")}
-function showProfile(){$("myAvatar").innerHTML=av(profile.name,profile.avatar);$("myName").textContent=profile.name;$("myStatus").textContent=profile.status||"🟢 Vonona";$("pAvatar").innerHTML=av(profile.name,profile.avatar,1);$("pName").textContent=profile.name;$("pStatus").textContent=profile.status||"";$("editName").value=profile.name;$("editStatus").value=profile.status||""}
+function showProfile(){$("myAvatar").innerHTML=av(profile.name,profile.avatar);$("feedAvatar").innerHTML=av(profile.name,profile.avatar);$("feedName").textContent=profile.name;$("myName").textContent=profile.name;$("myStatus").textContent=profile.status||"🟢 Vonona";$("pAvatar").innerHTML=av(profile.name,profile.avatar,1);$("pName").textContent=profile.name;$("pStatus").textContent=profile.status||"";$("editName").value=profile.name;$("editStatus").value=profile.status||""}
 async function register(){let n=$("authName").value.trim();if(!n)return $("authStatus").textContent="Soraty ny anaranao";try{let r=await auth.createUserWithEmailAndPassword($("authEmail").value.trim(),$("authPassword").value);profile={name:n,status:"🟢 Vonona",avatar:"",email:r.user.email,online:true};await db.collection("users").doc(r.user.uid).set(profile)}catch(e){$("authStatus").textContent="Diso: "+e.message}}
 async function login(){try{await auth.signInWithEmailAndPassword($("authEmail").value.trim(),$("authPassword").value)}catch(e){$("authStatus").textContent="Email na mot de passe diso"}}
-async function googleLogin(){try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(e){$("authStatus").textContent="Google mbola tsy mandeha: "+e.message}}
+async function googleLogin(){try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(e){$("authStatus").textContent="Google: "+e.message}}
 async function logout(){if(user)await db.collection("users").doc(user.uid).update({online:false});await auth.signOut()}
 auth.onAuthStateChanged(async u=>{user=u;$("auth").style.display=u?"none":"block";$("app").style.display=u?"block":"none";if(!u){$("chatView").style.display="none";return}
 let d=await db.collection("users").doc(u.uid).get();
 if(d.exists)profile=d.data();else{profile={name:u.displayName||u.email.split("@")[0],status:"🟢 Vonona",avatar:u.photoURL||"",email:u.email};await db.collection("users").doc(u.uid).set(profile)}
-await db.collection("users").doc(u.uid).update({online:true,lastSeen:Date.now()});showProfile();loadFriends();loadGroups()});
+await db.collection("users").doc(u.uid).update({online:true,lastSeen:Date.now()});showProfile();loadFeed();loadFriends();loadGroups()});
 document.addEventListener("visibilitychange",()=>{if(user)db.collection("users").doc(user.uid).update({online:!document.hidden,lastSeen:Date.now()})});
-function loadFriends(){db.collection("users").onSnapshot(s=>{let h="";s.forEach(doc=>{if(doc.id==user.uid)return;let p=doc.data();h+=`<div class="card friend" onclick="openChat('${doc.id}','${esc(p.name).replace(/'/g,"")}','${p.avatar||""}')"><div class="row">${av(p.name,p.avatar)}<div><div class="name">${esc(p.name)}</div><div class="small"><span class="dot ${p.online?"on":"off"}"></span> ${p.online?"Vonona":"Tsy vonona"} · ${esc(p.status||"")}</div></div></div></div>`});$("friends").innerHTML=h||'<div class="card">Mbola tsy misy namana. Asao ny namanao hisoratra anarana 💚</div>'})}
+
+async function publishPost(){let t=$("postText").value.trim(),f=$("postImage").files[0];if(!t&&!f)return alert("Soraty na fidio sary aloha 📷");
+await db.collection("posts").add({uid:user.uid,name:profile.name,profile:profile.avatar||"",text:t,image:f?await resize(f,800,.7):"",likes:0,comments:[],createdAt:FV.serverTimestamp()});
+$("postText").value="";$("postImage").value="";alert("Pub navoaka ✅")}
+function loadFeed(){db.collection("posts").orderBy("createdAt","desc").onSnapshot(s=>{$("feed").innerHTML=s.docs.map(doc=>{let p=doc.data(),date=p.createdAt?p.createdAt.toDate().toLocaleString("fr-FR"):"À l'instant";
+return `<div class="card"><div class="row">${av(p.name,p.profile)}<div><div class="name">${esc(p.name)}</div><div class="small">${date}</div></div></div>
+<p>${esc(p.text)}</p>${p.image?`<img class="postimg" src="${p.image}">`:""}${p.vocal?`<audio controls src="${p.vocal}" style="width:100%"></audio>`:""}
+<div class="actions"><button onclick="likePost('${doc.id}')">❤️ ${p.likes||0} J'aime</button><button onclick="share()">↗️ Partager</button></div>
+${(p.comments||[]).map(c=>`<div class="comment"><b>${esc(c.name)} :</b> ${esc(c.text)}</div>`).join("")}
+<div class="bar"><input id="c-${doc.id}" placeholder="Commentaire..."><button onclick="addComment('${doc.id}')">Envoyer</button></div></div>`}).join("")||'<div class="card">Mbola tsy misy pub</div>'})}
+function likePost(id){db.collection("posts").doc(id).update({likes:FV.increment(1)})}
+async function addComment(id){let i=$("c-"+id),t=i.value.trim();if(!t)return;i.value="";await db.collection("posts").doc(id).update({comments:FV.arrayUnion({name:profile.name,text:t})})}
+
+function loadFriends(){db.collection("users").onSnapshot(s=>{let h="";s.forEach(doc=>{if(doc.id==user.uid)return;let p=doc.data();h+=`<div class="card friend" onclick="openChat('${doc.id}','${esc(p.name).replace(/'/g,"")}','${p.avatar||""}')"><div class="row">${av(p.name,p.avatar)}<div><div class="name">${esc(p.name)}</div><div class="small"><span class="dot ${p.online?"on":"off"}"></span> ${p.online?"Vonona":"Tsy vonona"} · ${esc(p.status||"")}</div></div></div></div>`});$("friends").innerHTML=h||'<div class="card">Mbola tsy misy namana 💚</div>'})}
 function loadGroups(){db.collection("groups").orderBy("createdAt","desc").onSnapshot(s=>{$("groups").innerHTML=s.docs.map(doc=>{let g=doc.data();return `<div class="card friend" onclick="openGroup('${doc.id}','${esc(g.name).replace(/'/g,"")}')"><div class="row"><div class="avatar">👨‍👩‍👧</div><div><div class="name">${esc(g.name)}</div><div class="small">Groupe · ${esc(g.ownerName||"")}</div></div></div></div>`}).join("")||'<div class="card">Mbola tsy misy groupe</div>'})}
-async function createGroup(){let n=$("groupName").value.trim();if(!n)return alert("Soraty ny anaran'ny groupe");await db.collection("groups").add({name:n,owner:user.uid,ownerName:profile.name,createdAt:firebase.firestore.FieldValue.serverTimestamp()});$("groupName").value=""}
+async function createGroup(){let n=$("groupName").value.trim();if(!n)return alert("Soraty ny anaran'ny groupe");await db.collection("groups").add({name:n,owner:user.uid,ownerName:profile.name,createdAt:FV.serverTimestamp()});$("groupName").value=""}
 function openChat(uid,name,avatar){chatId=[user.uid,uid].sort().join("_");chatTitle=name;$("chatAvatar").innerHTML=av(name,avatar);$("chatInfo").textContent="Chat privé";startChat("chats")}
 function openGroup(id,name){chatId=id;chatTitle=name;$("chatAvatar").innerHTML='<div class="avatar">👨‍👩‍👧</div>';$("chatInfo").textContent="Groupe";startChat("groups")}
 function startChat(coll){chatColl=coll;$("app").style.display="none";$("chatView").style.display="block";$("chatName").textContent=chatTitle;
@@ -92,7 +115,7 @@ unsubMsg=db.collection(coll).doc(chatId).collection("messages").orderBy("created
 if(coll=="chats")unsubChat=db.collection("chats").doc(chatId).onSnapshot(d=>{let data=d.data()||{};let other=Object.keys(data).find(k=>k.startsWith("typing_")&&k!="typing_"+user.uid);$("typing").textContent=other&&data[other]?"✍️ Manoratra...":""})}
 function closeChat(){$("chatView").style.display="none";$("app").style.display="block";if(unsubMsg)unsubMsg();if(unsubChat)unsubChat()}
 let typeTimer;function isTyping(){if(chatColl!="chats")return;db.collection("chats").doc(chatId).set({["typing_"+user.uid]:true},{merge:true});clearTimeout(typeTimer);typeTimer=setTimeout(()=>db.collection("chats").doc(chatId).set({["typing_"+user.uid]:false},{merge:true}),1500)}
-async function send(data){await db.collection(chatColl).doc(chatId).collection("messages").add({uid:user.uid,name:profile.name,...data,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}
+async function send(data){await db.collection(chatColl).doc(chatId).collection("messages").add({uid:user.uid,name:profile.name,...data,createdAt:FV.serverTimestamp()})}
 async function sendText(){let t=$("msgText").value.trim();if(!t)return;$("msgText").value="";await send({text:t})}
 $("msgText").addEventListener("keydown",e=>{if(e.key=="Enter")sendText()});
 function toggleEmoji(){$("emoji").style.display=$("emoji").style.display=="block"?"none":"block"}
@@ -101,8 +124,8 @@ function resize(file,max,q){return new Promise(r=>{let i=new Image();i.onload=()
 async function sendPhoto(){let f=$("msgPhoto").files[0];if(f)await send({image:await resize(f,700,.7)});$("msgPhoto").value=""}
 let recorder,chunks=[],recording=false,timer;
 async function toggleRecord(){if(recording)return recorder.stop();try{let stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>chunks.push(e.data);recorder.onstop=()=>{recording=false;clearTimeout(timer);stream.getTracks().forEach(t=>t.stop());let rd=new FileReader();rd.onload=async()=>{await send({audio:rd.result});$("recstatus").textContent=""};rd.readAsDataURL(new Blob(chunks,{type:recorder.mimeType||"audio/webm"}));$("recordBtn").textContent="🎤 Vocal";$("recordBtn").classList.remove("rec")};recorder.start();recording=true;$("recordBtn").textContent="⏹️ Ajanona";$("recordBtn").classList.add("rec");$("recstatus").textContent="🔴 Mitenena... 20s";timer=setTimeout(()=>recording&&recorder.stop(),20000)}catch(e){alert("Avelao ny microphone 🎤")}}
-async function saveProfile(){profile.name=$("editName").value.trim()||profile.name;profile.status=$("editStatus").value.trim();let f=$("editAvatar").files[0];if(f)profile.avatar=await resize(f,250,.75);await db.collection("users").doc(user.uid).set({...profile,online:true},{merge:true});showProfile();alert("Voatahiry ✅");tab("friends")}
-function callSoon(t){alert("📞 Appel "+t+": dingana manaraka no hanaovantsika azy miaraka 🐈‍⬛")}
+async function saveProfile(){profile.name=$("editName").value.trim()||profile.name;profile.status=$("editStatus").value.trim();let f=$("editAvatar").files[0];if(f)profile.avatar=await resize(f,250,.75);await db.collection("users").doc(user.uid).set({...profile,online:true},{merge:true});showProfile();alert("Voatahiry ✅");tab("feed")}
+function callSoon(t){alert("📞 Appel "+t+": dingana manaraka 🐈‍⬛")}
 async function enableNotif(){let p=await Notification.requestPermission();alert(p=="granted"?"Notifications mandeha ✅":"Notifications nolavina")}
 function share(){let link="https://puzzlemoney2036.github.io/an-je-chat/";navigator.share?navigator.share({title:"AN JE Chat",url:link}):(navigator.clipboard.writeText(link),alert("Lien voakopia ✅"))}
 </script></body></html>
