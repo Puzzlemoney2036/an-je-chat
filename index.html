@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AN JE Chat</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:linear-gradient(135deg,#7b2ff7,#f107a3);min-height:100vh;color:#222}
+header{background:rgba(255,255,255,.95);padding:14px;text-align:center;position:sticky;top:0;z-index:10}
+header h1{margin:0;color:#7b2ff7}
+.container{max-width:560px;margin:auto;padding:14px}
+.card{background:#fff;border-radius:18px;padding:16px;margin-bottom:16px;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+.profile{text-align:center}
+.profile img{width:110px;height:110px;border-radius:50%;object-fit:cover;border:4px solid #f107a3}
+textarea{width:100%;height:80px;border:1px solid #ddd;border-radius:12px;padding:10px;font-size:16px}
+input[type=file]{margin:10px 0;width:100%}
+button{background:linear-gradient(90deg,#7b2ff7,#f107a3);color:#fff;border:0;padding:11px 16px;border-radius:999px;font-weight:bold;cursor:pointer;margin:4px 2px}
+button.recording{background:red}
+.post-head{display:flex;align-items:center;gap:10px}
+.post-head img{width:46px;height:46px;border-radius:50%;object-fit:cover}
+.post-img{width:100%;border-radius:14px;margin-top:10px}
+audio{width:100%;margin-top:10px}
+.actions{display:flex;gap:8px;margin-top:12px}
+.actions button{flex:1}
+.comment-box{display:flex;gap:8px;margin-top:12px}
+.comment-box input{flex:1;padding:10px;border:1px solid #ddd;border-radius:999px;min-width:0}
+.comment{background:#f3eaff;padding:8px 12px;border-radius:12px;margin-top:8px}
+.empty{text-align:center;color:#777;padding:24px}
+#badge{background:red;color:#fff;border-radius:50%;padding:2px 7px;font-size:12px;display:none}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:#222;color:#fff;padding:12px 18px;border-radius:999px;display:none;z-index:99;max-width:90%;text-align:center}
+#notifList{display:none}
+.notif{background:#fff0f7;padding:10px;border-radius:12px;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+<h1>💜 AN JE Chat 💗</h1>
+<button onclick="toggleNotifs()">🔔 Notifications <span id="badge">0</span></button>
+<button onclick="enableNotifications()">Activer notifications</button>
+</header>
+<div class="container">
+<div class="card" id="notifList"><b>🔔 Notifications</b><div id="notifs"></div></div>
+<div class="card profile">
+<img id="profilePic" src="https://via.placeholder.com/200?text=AN+JE">
+<h2>Jean de dieu</h2>
+<input type="file" accept="image/*" onchange="changeProfile(event)">
+</div>
+<div class="card">
+<textarea id="postText" placeholder="Qu'est-ce qui se passe?"></textarea>
+<input type="file" id="postImage" accept="image/*">
+<button id="vocalBtn" onclick="toggleVocal()">🎤 Vocal</button>
+<audio id="vocalPreview" controls style="display:none"></audio>
+<br><button id="publishBtn" onclick="publishPost()">Publier</button>
+</div>
+<div id="feed"><div class="card empty">Chargement...</div></div>
+</div>
+<div id="toast"></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc, doc, updateDoc, increment, arrayUnion, query, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyCBrwvey8ykpClK7klLjHr6IYs4qtNiJ7U",
+  authDomain: "an-je-chat-98d23.firebaseapp.com",
+  projectId: "an-je-chat-98d23",
+  storageBucket: "an-je-chat-98d23.firebasestorage.app",
+  messagingSenderId: "241457112933",
+  appId: "1:241457112933:web:000a0ec925a8c63f33638c",
+  measurementId: "G-GTM3485QL8"
+};
+const db = getFirestore(initializeApp(firebaseConfig));
+const postsRef = collection(db, "posts");
+let profileSrc = localStorage.getItem("profileSrc") || document.getElementById("profilePic").src;
+document.getElementById("profilePic").src = profileSrc;
+let notifCount = 0, mediaRecorder = null, audioChunks = [], vocalData = "", firstLoad = true;
+const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+window.notify = function(msg){
+  notifCount++;
+  const badge = document.getElementById("badge");
+  badge.textContent = notifCount; badge.style.display = "inline-block";
+  const div = document.createElement("div");
+  div.className = "notif"; div.textContent = "🔔 " + msg;
+  document.getElementById("notifs").prepend(div);
+  const toast = document.getElementById("toast");
+  toast.textContent = "🔔 " + msg; toast.style.display = "block";
+  setTimeout(() => toast.style.display = "none", 3000);
+  if ("Notification" in window && Notification.permission === "granted") new Notification("AN JE Chat", {body: msg});
+};
+window.enableNotifications = function(){
+  if (!("Notification" in window)) return alert("Tsy tohanan'ity navigateur ity ny notifications");
+  Notification.requestPermission().then(p => p === "granted" ? notify("Notifications activées ✅") : alert("Tsindrio Autoriser"));
+};
+window.toggleNotifs = function(){
+  const list = document.getElementById("notifList");
+  list.style.display = list.style.display === "block" ? "none" : "block";
+  notifCount = 0; document.getElementById("badge").style.display = "none";
+};
+function compressImage(file){
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 800 / img.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width * scale; canvas.height = img.height * scale;
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", 0.7));
+    };
+    img.src = URL.createObjectURL(file);
+  });
+}
+window.changeProfile = async function(e){
+  const file = e.target.files[0]; if (!file) return;
+  profileSrc = await compressImage(file);
+  document.getElementById("profilePic").src = profileSrc;
+  localStorage.setItem("profileSrc", profileSrc);
+  notify("Sary profil niova");
+};
+window.toggleVocal = async function(){
+  const btn = document.getElementById("vocalBtn");
+  if (mediaRecorder && mediaRecorder.state === "recording") return mediaRecorder.stop();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    audioChunks = []; mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(audioChunks, {type: "audio/webm"});
+      if (blob.size > 700000) alert("Vocal lava loatra, ataovy fohy kokoa");
+      else {
+        const r = new FileReader();
+        r.onload = () => {
+          vocalData = r.result;
+          const preview = document.getElementById("vocalPreview");
+          preview.src = vocalData; preview.style.display = "block";
+        };
+        r.readAsDataURL(blob);
+      }
+      btn.textContent = "🎤 Vocal"; btn.classList.remove("recording");
+      stream.getTracks().forEach(t => t.stop());
+    };
+    mediaRecorder.start();
+    btn.textContent = "⏹️ Arrêter vocal"; btn.classList.add("recording");
+  } catch(e){ alert("Avelao ny micro: tsindrio Autoriser"); }
+};
+window.publishPost = async function(){
+  const text = document.getElementById("postText").value.trim();
+  const file = document.getElementById("postImage").files[0];
+  if (!text && !file && !vocalData) return alert("Soraty, fidio sary, na manaova vocal aloha");
+  const btn = document.getElementById("publishBtn");
+  btn.disabled = true; btn.textContent = "Envoi...";
+  try {
+    await addDoc(postsRef, {
+      name: "Jean de dieu",
+      profile: profileSrc.startsWith("data:") ? profileSrc : "",
+      text,
+      image: file ? await compressImage(file) : "",
+      vocal: vocalData,
+      likes: 0,
+      comments: [],
+      createdAt: serverTimestamp()
+    });
+    document.getElementById("postText").value = "";
+    document.getElementById("postImage").value = "";
+    vocalData = ""; document.getElementById("vocalPreview").style.display = "none";
+    notify("Pub vaovao navoaka ✅");
+  } catch(e){ alert("Erreur: " + e.message); }
+  btn.disabled = false; btn.textContent = "Publier";
+};
+window.likePost = id => updateDoc(doc(db, "posts", id), {likes: increment(1)});
+window.addComment = async function(btn, id){
+  const input = btn.parentElement.querySelector("input");
+  const text = input.value.trim(); if (!text) return;
+  input.value = "";
+  await updateDoc(doc(db, "posts", id), {comments: arrayUnion({name: "Jean de dieu", text})});
+};
+onSnapshot(query(postsRef, orderBy("createdAt", "desc")), snapshot => {
+  const feed = document.getElementById("feed");
+  if (snapshot.empty) {
+    feed.innerHTML = '<div class="card empty">Tsy misy pub mbola. Manaova pub voalohany 😊</div>';
+    return;
+  }
+  if (!firstLoad) snapshot.docChanges().forEach(c => { if (c.type === "added") notify("Pub vaovao 💜"); });
+  firstLoad = false;
+  feed.innerHTML = "";
+  snapshot.forEach(d => {
+    const p = d.data();
+    const date = p.createdAt ? p.createdAt.toDate().toLocaleString("fr-FR") : "À l'instant";
+    const post = document.createElement("div");
+    post.className = "card";
+    post.innerHTML = `
+      <div class="post-head"><img src="${p.profile || "https://via.placeholder.com/100?text=AN+JE"}"><div><b>${esc(p.name)}</b><br><small>${date}</small></div></div>
+      <p>${esc(p.text)}</p>
+      ${p.image ? `<img class="post-img" src="${p.image}">` : ""}
+      ${p.vocal ? `<audio controls src="${p.vocal}"></audio>` : ""}
+      <div class="actions">
+        <button onclick="likePost('${d.id}')">❤️ ${p.likes || 0} J'aime</button>
+        <button onclick="this.closest('.card').querySelector('.comment-box input').focus()">💬 Commenter</button>
+        <button onclick="notify('Pub partagée ↗️')">↗️ Partager</button>
+      </div>
+      <div>${(p.comments || []).map(c => `<div class="comment"><b>${esc(c.name)} :</b> ${esc(c.text)}</div>`).join("")}</div>
+      <div class="comment-box"><input placeholder="Écrire un commentaire..."><button onclick="addComment(this,'${d.id}')">Envoyer</button></div>`;
+    feed.appendChild(post);
+  });
+}, e => alert("Erreur Firebase: " + e.message));
+</script>
+</body>
+</html>
