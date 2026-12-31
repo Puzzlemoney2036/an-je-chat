@@ -155,4 +155,42 @@ if(inCall)return; inCall=true;
 try{
 showCall((type=="video"?"🎥 ":"📞 ")+chatTitle,"Miantso... miandry valiny",false);
 await getMedia(type);
-callRef=db.collection("calls").
+callRef=db.collection("calls").doc();
+makePC("callerCandidates");
+let offer=await pc.createOffer();await pc.setLocalDescription(offer);
+await callRef.set({from:user.uid,fromName:profile.name,to:chatOtherUid,type:type,offer:{type:offer.type,sdp:offer.sdp},status:"ringing",createdAt:Date.now()});
+unsubIce=callRef.collection("calleeCandidates").onSnapshot(s=>s.docChanges().forEach(c=>{if(c.type=="added")pc.addIceCandidate(new RTCIceCandidate(c.doc.data()))}));
+unsubCallDoc=callRef.onSnapshot(async d=>{let x=d.data();if(!x)return;if(x.answer&&pc&&!pc.currentRemoteDescription)await pc.setRemoteDescription(new RTCSessionDescription(x.answer));if(x.status=="ended")hangUp(false)});
+}catch(e){alert("Appel tsy nandeha: "+e.message);hangUp(false)}
+}
+async function acceptCall(){
+if(!incomingCall)return;inCall=true;
+try{
+showCall((incomingCall.type=="video"?"🎥 ":"📞 ")+incomingCall.fromName,"Mifandray...",false);
+await getMedia(incomingCall.type);
+callRef=db.collection("calls").doc(incomingCall.id);
+makePC("calleeCandidates");
+await pc.setRemoteDescription(new RTCSessionDescription(incomingCall.offer));
+let answer=await pc.createAnswer();await pc.setLocalDescription(answer);
+await callRef.update({answer:{type:answer.type,sdp:answer.sdp},status:"accepted"});
+unsubIce=callRef.collection("callerCandidates").onSnapshot(s=>s.docChanges().forEach(c=>{if(c.type=="added")pc.addIceCandidate(new RTCIceCandidate(c.doc.data()))}));
+unsubCallDoc=callRef.onSnapshot(d=>{let x=d.data();if(x&&x.status=="ended")hangUp(false)});
+}catch(e){alert("Tsy afaka nandray appel: "+e.message);hangUp(true)}
+}
+function toggleMute(){if(!localStream)return;let t=localStream.getAudioTracks()[0];t.enabled=!t.enabled;$("muteBtn").textContent=t.enabled?"🎤":"🔇"}
+async function hangUp(notify=true){
+if(notify&&callRef){try{await callRef.update({status:"ended"})}catch(e){}}
+if(unsubCallDoc)unsubCallDoc();if(unsubIce)unsubIce();
+if(pc)pc.close();pc=null;
+if(localStream)localStream.getTracks().forEach(t=>t.stop());localStream=null;
+$("remoteVideo").srcObject=null;$("localVideo").srcObject=null;
+$("callView").style.display="none";inCall=false;incomingCall=null;callRef=null;
+}
+function listenCalls(){
+db.collection("calls").where("to","==",user.uid).where("status","==","ringing").onSnapshot(s=>s.docChanges().forEach(c=>{
+if(c.type=="added"&&!inCall){incomingCall=Object.assign({id:c.doc.id},c.doc.data());showCall((incomingCall.type=="video"?"🎥 ":"📞 ")+incomingCall.fromName,"Miantso anao...",true)}
+}),e=>console.log(e));
+}
+</script>
+</body>
+</html>
