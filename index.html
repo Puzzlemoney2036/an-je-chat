@@ -22,8 +22,11 @@ main{max-width:600px;margin:auto;padding:10px}
 .ava{width:44px;height:44px;border-radius:50%;background:#00a651;color:#fff;display:grid;place-items:center;font-size:22px}
 input{width:100%;padding:12px;border:0;border-radius:25px;background:#eef3ef}
 .btn{background:#00a651;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:bold}
+.photoBtn{flex:1;background:#dff3e5;color:#007a3d;border:0;border-radius:8px;padding:11px;font-weight:bold}
 .name{font-weight:bold}.time{color:#777;font-size:13px}
 .txt{font-size:18px;margin:14px 0;white-space:pre-wrap}
+.postImg{width:100%;border-radius:10px;margin:5px 0 12px}
+#preview{width:100%;border-radius:10px;margin-top:10px;display:none}
 .actions{display:flex;border-top:1px solid #ddd;padding-top:8px}
 .actions button{flex:1;border:0;background:#fff;padding:9px;font-weight:bold;color:#555}
 .liked{color:#00a651!important}
@@ -42,63 +45,80 @@ input{width:100%;padding:12px;border:0;border-radius:25px;background:#eef3ef}
 <button onclick="page('profil',this)">👤</button>
 </nav>
 </header>
-
 <main>
 <section id="home">
-<div class="stories">
-<div class="story">+ Story</div><div class="story">An Je</div><div class="story">Namana</div><div class="story">Groupe</div>
-</div>
-
+<div class="stories"><div class="story">+ Story</div><div class="story">An Je</div><div class="story">Namana</div><div class="story">Groupe</div></div>
 <div class="card">
 <div class="row"><div class="ava">👤</div><input id="postText" placeholder="Inona ny vaovao, An Je ?"></div>
-<br><button class="btn" style="width:100%" onclick="addPost()">Publier</button>
+<img id="preview">
+<input type="file" id="photo" accept="image/*" class="hidden" onchange="choosePhoto(event)">
+<div class="row" style="margin-top:10px">
+<button class="photoBtn" onclick="document.getElementById('photo').click()">📷 Photo</button>
+<button class="btn" style="flex:1" onclick="addPost()">Publier</button>
+</div>
 </div>
 <div id="feed"></div>
 </section>
-
-<section id="amis" class="hidden"><div class="card"><h2>Amis</h2><p>👤 Namana 1 <button class="btn">Ajouter</button></p><p>👤 Namana 2 <button class="btn">Ajouter</button></p></div></section>
+<section id="amis" class="hidden"><div class="card"><h2>Amis</h2><p>👤 Namana 1 <button class="btn">Ajouter</button></p></div></section>
 <section id="groupes" class="hidden"><div class="card"><h2>Groupes</h2><p>💚 An Je Chat Groupe</p><button class="btn">Rejoindre</button></div></section>
-<section id="profil" class="hidden"><div class="card" style="text-align:center"><div class="ava" style="width:90px;height:90px;font-size:45px;margin:auto">👤</div><h2>An Je</h2><p>Bienvenue sur An Je Chat 💚</p><button class="btn">Modifier le profil</button></div></section>
+<section id="profil" class="hidden"><div class="card" style="text-align:center"><div class="ava" style="width:90px;height:90px;font-size:45px;margin:auto">👤</div><h2>An Je</h2><p>Bienvenue sur An Je Chat 💚</p></div></section>
 </main>
-
 <script>
-let posts=JSON.parse(localStorage.getItem('anje_posts')||'null')||[
-{id:1,name:'An Je',time:"instant",text:'Bienvenue sur An Je Chat 💚',likes:0,liked:false,comments:[]}
+let chosen="";
+let posts=JSON.parse(localStorage.getItem("anje_posts")||"null")||[
+{id:1,name:"An Je",time:"Instant",text:"Bienvenue sur An Je Chat 💚",img:"",likes:0,liked:false,comments:[]}
 ];
-function save(){localStorage.setItem('anje_posts',JSON.stringify(posts))}
+function save(){try{localStorage.setItem("anje_posts",JSON.stringify(posts))}catch(e){alert("Feno ny fitahirizana, fafao ny pub misy sary taloha")}}
 function page(id,b){
-document.querySelectorAll('section').forEach(s=>s.classList.add('hidden'));
-document.getElementById(id).classList.remove('hidden');
-document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+document.querySelectorAll("section").forEach(s=>s.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+}
+function choosePhoto(e){
+let f=e.target.files[0];if(!f)return;
+let img=new Image();
+img.onload=function(){
+let c=document.createElement("canvas");
+let r=Math.min(1,800/img.width);
+c.width=img.width*r;c.height=img.height*r;
+c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+chosen=c.toDataURL("image/jpeg",0.7);
+let p=document.getElementById("preview");p.src=chosen;p.style.display="block";
+};
+img.src=URL.createObjectURL(f);
 }
 function addPost(){
-let t=document.getElementById('postText').value.trim();if(!t)return;
-posts.unshift({id:Date.now(),name:'An Je',time:"instant",text:t,likes:0,liked:false,comments:[]});
-document.getElementById('postText').value='';save();render();
+let t=document.getElementById("postText").value.trim();
+if(!t&&!chosen)return;
+posts.unshift({id:Date.now(),name:"An Je",time:"Instant",text:t,img:chosen,likes:0,liked:false,comments:[]});
+document.getElementById("postText").value="";chosen="";
+document.getElementById("preview").style.display="none";
+save();render();
 }
-function delPost(id){if(confirm('Fafana ity pub ity?')){posts=posts.filter(p=>p.id!=id);save();render()}}
+function delPost(id){if(confirm("Fafana ity pub ity?")){posts=posts.filter(p=>p.id!=id);save();render()}}
 function like(id){let p=posts.find(p=>p.id==id);p.liked=!p.liked;p.likes+=p.liked?1:-1;save();render()}
 function comment(id){
-let c=document.getElementById('c'+id).value.trim();if(!c)return;
+let c=document.getElementById("c"+id).value.trim();if(!c)return;
 posts.find(p=>p.id==id).comments.push(c);save();render();
 }
-function share(t){navigator.clipboard&&navigator.clipboard.writeText(t);alert('Voadika ny pub, afaka zaraina izao')}
-function esc(s){return s.replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
+function share(){alert("Tsindrio ela ny pub raha te hizara azy")}
+function esc(s){return (s||"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]))}
 function render(){
-document.getElementById('feed').innerHTML=posts.map(p=>`
+document.getElementById("feed").innerHTML=posts.map(p=>`
 <div class="card">
 <div class="row"><div class="ava">👤</div><div><div class="name">${p.name}</div><div class="time">${p.time} · 🌍</div></div>
 <button class="del" onclick="delPost(${p.id})">🗑️</button></div>
 <div class="txt">${esc(p.text)}</div>
+${p.img?`<img class="postImg" src="${p.img}">`:""}
 <div>💚 ${p.likes} · ${p.comments.length} commentaire</div>
 <div class="actions">
-<button class="${p.liked?'liked':''}" onclick="like(${p.id})">👍 J'aime</button>
+<button class="${p.liked?"liked":""}" onclick="like(${p.id})">👍 J'aime</button>
 <button onclick="document.getElementById('c${p.id}').focus()">💬 Commenter</button>
-<button onclick="share(\`${esc(p.text)}\`)">↗️ Partager</button>
+<button onclick="share()">↗️ Partager</button>
 </div>
-${p.comments.map(c=>`<div class="comment"><b>An Je</b><br>${esc(c)}</div>`).join('')}
+${p.comments.map(c=>`<div class="comment"><b>An Je</b><br>${esc(c)}</div>`).join("")}
 <div class="row"><input id="c${p.id}" placeholder="Soraty ny commentaire..."><button class="btn" onclick="comment(${p.id})">➤</button></div>
-</div>`).join('');
+</div>`).join("");
 }
 render();
 </script>
